@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>CoolPod · Dashboard</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+:root{
+  --page-bg-1:#AED9E8; --page-bg-2:#DCF0F6;
+  --panel:#111417; --card:#181C20; --card-2:#1D2226; --card-3:#242A2F; --stroke:#2A3138;
+  --ink:#FFFFFF; --muted:#8C97A0;
+  --ice:#5FD4F2; --lime:#B6F24C; --orange:#F5891C; --red:#E5584B; --white-chip:#F2F2F2;
+}
+*{box-sizing:border-box;} html,body{margin:0;padding:0;}
+body{min-height:100vh; background:radial-gradient(120% 120% at 50% 0%, var(--page-bg-2) 0%, var(--page-bg-1) 100%); font-family:'Inter',sans-serif; padding:40px 20px;}
+.frame{max-width:1240px; margin:0 auto; background:var(--panel); border-radius:32px; padding:32px 36px 36px; box-shadow:0 40px 80px rgba(10,25,35,0.3); color:var(--ink);}
+.topnav{display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; flex-wrap:wrap; gap:16px;}
+.logo{width:44px;height:44px;border-radius:50%; background:var(--ice); color:#111; display:flex;align-items:center;justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;}
+.profile{display:flex; align-items:center; gap:10px;}
+.profile-text{text-align:right; line-height:1.3;}
+.profile-name{font-size:13px; font-weight:600;}
+.profile-handle{font-size:11.5px; color:var(--muted);}
+.profile-avatar{width:42px;height:42px;border-radius:50%; background:linear-gradient(135deg,var(--ice),var(--lime)); display:flex;align-items:center;justify-content:center; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px; color:#111;}
+.headline{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:32px; text-transform:uppercase; letter-spacing:0.5px; margin:0 0 6px;}
+.sub{color:var(--muted); font-size:13px; margin:0 0 26px;}
+.grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+.size-1{grid-column:span 1;} .size-2{grid-column:span 2;} .size-3{grid-column:span 3;}
+.card{background:var(--card); border:1px solid var(--stroke); border-radius:22px; padding:20px; transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease; animation:cd-in .35s ease backwards;}
+.card:hover{transform:translateY(-2px); box-shadow:0 10px 26px rgba(0,0,0,0.3); border-color:#37414a;}
+.card.dragging{opacity:0.4; transform:scale(0.98);}
+.grid > .card:nth-child(1){animation-delay:.02s;} .grid > .card:nth-child(2){animation-delay:.06s;}
+.grid > .card:nth-child(3){animation-delay:.10s;} .grid > .card:nth-child(4){animation-delay:.14s;}
+@keyframes cd-in{from{opacity:0; transform:translateY(10px);} to{opacity:1;}}
+@media (prefers-reduced-motion: reduce){ .card{animation:none;} *{transition-duration:0.01ms !important;} }
+.card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+.card-head-left{display:flex; align-items:center; gap:8px;}
+.card-head h2{font-family:'Space Grotesk',sans-serif; font-size:13px; font-weight:600; letter-spacing:0.6px; text-transform:uppercase; margin:0;}
+.drag-handle{color:var(--muted); cursor:grab; font-size:13px; padding:2px 4px; border-radius:6px; user-select:none;}
+.drag-handle:hover{color:var(--ink); background:var(--card-2);}
+.pill{font-size:10.5px; font-family:'IBM Plex Mono',monospace; padding:4px 10px; border-radius:999px; background:var(--card-2); color:var(--muted);}
+/* Pods */
+.pods{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+.pod{background:var(--card-2); border-radius:16px; padding:14px; transition:background .15s ease;}
+.pod:hover{background:var(--card-3);}
+.pod-name{font-size:11px; color:var(--muted); font-family:'IBM Plex Mono',monospace;}
+.pod-temp{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:26px; margin:6px 0 2px;}
+.pod-temp.ok{color:var(--ice);} .pod-temp.warn{color:var(--orange);} .pod-temp.crit{color:var(--red);}
+.pod-range{font-size:10.5px; color:var(--muted);}
+.pod-bar{height:4px; border-radius:999px; background:#10141a; margin-top:10px; overflow:hidden;}
+.pod-fill{height:100%; border-radius:999px; transition:width .4s ease;}
+.pod-fill.ok{background:var(--ice);} .pod-fill.warn{background:var(--orange);} .pod-fill.crit{background:var(--red);}
+.pod-mode{font-size:10px; color:var(--muted); margin-top:8px;}
+/* BOM */
+.bom-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px;}
+.bom{display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; background:var(--card-2); border-radius:14px; padding:10px 12px; transition:background .15s ease;}
+.bom:hover{background:var(--card-3);}
+.bom-name{font-size:12.5px; font-weight:600;}
+.bom-meta{font-size:11px; color:var(--muted); margin-top:1px;}
+.status-pill{font-size:10.5px; font-weight:600; font-family:'IBM Plex Mono',monospace; padding:5px 11px; border-radius:999px; color:#111;}
+.status-pill.ok{background:var(--lime);} .status-pill.offen{background:var(--orange);} .status-pill.pruefung{background:var(--white-chip);}
+/* Pipeline */
+.pipe-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:9px;}
+.pipe{display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; background:var(--card-2); border-radius:14px; padding:10px 12px; transition:background .15s ease;}
+.pipe:hover{background:var(--card-3);}
+.pipe-icon{width:30px;height:30px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-size:12px; font-weight:700; color:#111; background:var(--ice);}
+.pipe-name{font-size:12.5px; font-weight:600;}
+.pipe-meta{font-size:11px; color:var(--muted);}
+/* Todos */
+.todo-progress-bar{height:4px; border-radius:999px; background:var(--card-2); overflow:hidden; margin-bottom:6px;}
+.todo-progress-fill{height:100%; background:var(--ice); width:0%; transition:width .35s ease;}
+.todo-progress-label{font-size:10.5px; color:var(--muted); margin-bottom:12px;}
+.todo-add{display:flex; gap:8px; margin-bottom:12px;}
+.todo-add input{flex:1; background:var(--card-2); border:1px solid var(--stroke); border-radius:10px; padding:9px 12px; color:var(--ink); font-size:12.5px; font-family:'Inter',sans-serif;}
+.todo-add input:focus{outline:1.5px solid var(--ice);}
+.todo-add button{width:34px; border:none; border-radius:10px; background:var(--ice); color:#111; font-size:16px; font-weight:700; cursor:pointer; transition:transform .12s ease;}
+.todo-add button:active{transform:scale(0.9);}
+.todo-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;}
+.todo-item{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:12px; background:var(--card-2); cursor:pointer; font-size:12.5px; transition:background .15s ease, opacity .2s ease;}
+.todo-item:hover{background:var(--card-3);}
+.todo-item.done{opacity:0.45;}
+.todo-item.done .todo-label{text-decoration:line-through;}
+.dot-check{width:18px;height:18px;border-radius:50%; border:1.5px solid var(--muted); flex-shrink:0; display:flex;align-items:center;justify-content:center; transition:background .15s ease, border-color .15s ease;}
+.dot-check svg{width:10px;height:10px;overflow:visible;}
+.dot-check path{fill:none; stroke:#111; stroke-width:3; stroke-linecap:round; stroke-dasharray:16; stroke-dashoffset:16; transition:stroke-dashoffset .25s ease .05s;}
+.todo-item.done .dot-check{background:var(--ice); border-color:var(--ice);}
+.todo-item.done .dot-check path{stroke-dashoffset:0;}
+.todo-label{flex:1;}
+.todo-del{background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:0 2px;}
+.todo-del:hover{color:var(--red);}
+.empty-hint{color:var(--muted); font-size:12px; padding:8px 2px;}
+#toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); background:var(--ink); color:#111; font-size:12.5px; font-weight:600; padding:10px 18px; border-radius:999px; opacity:0; pointer-events:none; transition:opacity .2s ease; z-index:100;}
+#toast.show{opacity:1;}
+@media (max-width:980px){ .grid{grid-template-columns:1fr;} .size-1,.size-2,.size-3{grid-column:1/-1;} .pods{grid-template-columns:1fr 1fr;} }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="topnav">
+    <div class="logo">CP</div>
+    <div class="profile">
+      <div class="profile-text"><div class="profile-name">Elias</div><div class="profile-handle">@CoolPod</div></div>
+      <div class="profile-avatar">E</div>
+    </div>
+  </div>
+  <h1 class="headline">CoolPod</h1>
+  <p class="sub">Modulare Präzisionskühlung · Pharma-Transport · Cannabis-Lagerung · Filmproduktion</p>
+
+  <div class="grid" id="grid">
+
+    <div class="card size-2" id="c-pods" draggable="true">
+      <div class="card-head">
+        <div class="card-head-left"><span class="drag-handle">⠿</span><h2>Pod-Monitoring</h2></div>
+        <span class="pill">Demo-Daten</span>
+      </div>
+      <div class="pods" id="pods"></div>
+    </div>
+
+    <div class="card size-1" id="c-todos" draggable="true">
+      <div class="card-head"><div class="card-head-left"><span class="drag-handle">⠿</span><h2>To-Dos</h2></div></div>
+      <div class="todo-progress-bar"><div class="todo-progress-fill" id="tp-fill"></div></div>
+      <div class="todo-progress-label" id="tp-text">0 von 0 erledigt</div>
+      <form class="todo-add" id="todo-form">
+        <input type="text" id="todo-input" placeholder="Neue Aufgabe…" autocomplete="off" maxlength="140">
+        <button type="submit">+</button>
+      </form>
+      <ul class="todo-list" id="todo-list"></ul>
+    </div>
+
+    <div class="card size-2" id="c-bom" draggable="true">
+      <div class="card-head">
+        <div class="card-head-left"><span class="drag-handle">⠿</span><h2>Komponenten &amp; BOM</h2></div>
+        <span class="pill">Prototyp v1</span>
+      </div>
+      <ul class="bom-list" id="bom-list"></ul>
+    </div>
+
+    <div class="card size-1" id="c-pipeline" draggable="true">
+      <div class="card-head"><div class="card-head-left"><span class="drag-handle">⠿</span><h2>Investor-Pipeline</h2></div></div>
+      <ul class="pipe-list" id="pipe-list"></ul>
+    </div>
+
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+(function(){
+const NS = 'coolpod:';
+const STORAGE_AVAILABLE = typeof window.storage !== 'undefined' && typeof window.storage.get === 'function';
+async function sGet(k){ if(!STORAGE_AVAILABLE) return null; try{ const r = await window.storage.get(NS+k,false); return r?r.value:null; }catch(e){ return null; } }
+async function sSet(k,v){ if(!STORAGE_AVAILABLE) return false; try{ const r = await window.storage.set(NS+k,v,false); return !!r; }catch(e){ console.error(e); return false; } }
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._x); t._x=setTimeout(()=>t.classList.remove('show'),1500); }
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* Pods (Demo-Daten — später gegen Sensor-API austauschbar) */
+const pods = [
+  {name:'POD-01 · Pharma', temp:4.2, min:2, max:8, mode:'PCM aktiv · Aerogel'},
+  {name:'POD-02 · Konzentrat', temp:-18.4, min:-20, max:-15, mode:'Tiefkühlmodus'},
+  {name:'POD-03 · Film-Set', temp:12.8, min:5, max:12, mode:'⚠ oberhalb Zielbereich'},
+];
+function podState(p){ if(p.temp < p.min - 1 || p.temp > p.max + 1) return 'crit'; if(p.temp < p.min || p.temp > p.max) return 'warn'; return 'ok'; }
+function renderPods(){
+  const el = document.getElementById('pods'); el.innerHTML='';
+  pods.forEach(p=>{
+    const st = podState(p);
+    const pct = Math.max(0, Math.min(100, ((p.temp - p.min) / (p.max - p.min)) * 100));
+    el.insertAdjacentHTML('beforeend', `
+      <div class="pod">
+        <div class="pod-name">${esc(p.name)}</div>
+        <div class="pod-temp ${st}">${p.temp.toFixed(1)}°C</div>
+        <div class="pod-range">Ziel ${p.min}–${p.max}°C</div>
+        <div class="pod-bar"><div class="pod-fill ${st}" style="width:${pct}%"></div></div>
+        <div class="pod-mode">${esc(p.mode)}</div>
+      </div>`);
+  });
+}
+renderPods();
+
+/* BOM (Materialstatus) */
+const bom = [
+  {name:'Aerogel-Isolierung', meta:'Kernisolierung Wandaufbau', status:'ok', label:'Beschafft'},
+  {name:'PCM-Module', meta:'Phasenwechselmaterial, Zieltemperatur-Sets', status:'pruefung', label:'In Prüfung'},
+  {name:'SS316L Gehäuse', meta:'Edelstahl-Innenwanne, lebensmittel-/pharmatauglich', status:'ok', label:'Beschafft'},
+  {name:'Dichtungssystem', meta:'Temperatur- &amp; transportfest', status:'offen', label:'Offen'},
+  {name:'Datenlogger / Sensorik', meta:'Temperatur-Tracking für Chargen-Dokumentation', status:'offen', label:'Offen'},
+];
+function renderBom(){
+  const el = document.getElementById('bom-list'); el.innerHTML='';
+  bom.forEach(b=>{
+    el.insertAdjacentHTML('beforeend', `
+      <li class="bom">
+        <span><div class="bom-name">${b.name}</div><div class="bom-meta">${b.meta}</div></span>
+        <span class="status-pill ${b.status}">${b.label}</span>
+      </li>`);
+  });
+}
+renderBom();
+
+/* Investor-Pipeline */
+const pipeline = [
+  {name:'One-Pager', meta:'Erstellt · versandfertig', done:true},
+  {name:'Businessplan', meta:'Erstellt (WeasyPrint)', done:true},
+  {name:'Pitch-Termine', meta:'Noch keine geplant', done:false},
+  {name:'Prototyp-Demo', meta:'Abhängig von BOM-Abschluss', done:false},
+];
+function renderPipe(){
+  const el = document.getElementById('pipe-list'); el.innerHTML='';
+  pipeline.forEach(p=>{
+    el.insertAdjacentHTML('beforeend', `
+      <li class="pipe">
+        <span class="pipe-icon">${p.done ? '✓' : '·'}</span>
+        <span><div class="pipe-name">${esc(p.name)}</div><div class="pipe-meta">${esc(p.meta)}</div></span>
+      </li>`);
+  });
+}
+renderPipe();
+
+/* Todos mit Speicherung */
+let todos = [
+  {id:1, text:'Dichtungssystem-Lieferanten anfragen', done:false},
+  {id:2, text:'Sensorik/Datenlogger evaluieren', done:false},
+  {id:3, text:'One-Pager an ersten Investorenkreis senden', done:false},
+];
+let idc = 100;
+const CHECK = '<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg>';
+function updateProgress(){
+  const total = todos.length, done = todos.filter(t=>t.done).length;
+  document.getElementById('tp-fill').style.width = (total ? Math.round(done/total*100) : 0) + '%';
+  document.getElementById('tp-text').textContent = total ? done+' von '+total+' erledigt' : 'Keine Aufgaben';
+}
+function renderTodos(){
+  const list = document.getElementById('todo-list'); list.innerHTML='';
+  if(todos.length===0){ list.innerHTML='<li class="empty-hint">Keine Aufgaben</li>'; updateProgress(); return; }
+  todos.forEach(t=>{
+    const li = document.createElement('li');
+    li.className = 'todo-item' + (t.done?' done':'');
+    li.innerHTML = `<span class="dot-check">${CHECK}</span><span class="todo-label">${esc(t.text)}</span><button type="button" class="todo-del">✕</button>`;
+    const toggle = ()=>{ t.done=!t.done; li.classList.toggle('done',t.done); updateProgress(); persist(); };
+    li.querySelector('.dot-check').addEventListener('click', toggle);
+    li.querySelector('.todo-label').addEventListener('click', toggle);
+    li.querySelector('.todo-del').addEventListener('click', e=>{ e.stopPropagation(); todos=todos.filter(x=>x.id!==t.id); renderTodos(); persist(); });
+    list.appendChild(li);
+  });
+  updateProgress();
+}
+function persist(){ sSet('todos', JSON.stringify(todos)).then(ok=>{ if(ok) toast('Gespeichert'); }); }
+document.getElementById('todo-form').addEventListener('submit', e=>{
+  e.preventDefault();
+  const i = document.getElementById('todo-input'); const v = i.value.trim(); if(!v) return;
+  todos.unshift({id:idc++, text:v, done:false}); i.value=''; renderTodos(); persist();
+});
+
+/* Karten-Drag&Drop */
+const grid = document.getElementById('grid');
+let dragId = null;
+function afterEl(y){
+  const els = Array.from(grid.querySelectorAll(':scope > .card:not(.dragging)'));
+  let c = {o:-Infinity, el:null};
+  els.forEach(ch=>{ const b=ch.getBoundingClientRect(); const o=y-b.top-b.height/2; if(o<0 && o>c.o) c={o, el:ch}; });
+  return c.el;
+}
+grid.querySelectorAll(':scope > .card').forEach(card=>{
+  card.addEventListener('dragstart', ()=>{ dragId=card.id; card.classList.add('dragging'); });
+  card.addEventListener('dragend', ()=>{
+    card.classList.remove('dragging'); dragId=null;
+    sSet('layout', JSON.stringify(Array.from(grid.children).map(c=>c.id)));
+  });
+});
+grid.addEventListener('dragover', e=>{
+  if(!dragId) return; e.preventDefault();
+  const d = document.getElementById(dragId); const a = afterEl(e.clientY);
+  if(a==null) grid.appendChild(d); else if(a!==d) grid.insertBefore(d,a);
+});
+
+/* Init */
+async function init(){
+  renderTodos();
+  const [st, sl] = await Promise.all([sGet('todos'), sGet('layout')]);
+  if(st){ try{ const p=JSON.parse(st); if(Array.isArray(p)){ todos=p; idc=Math.max(100,...todos.map(t=>t.id||0))+1; renderTodos(); } }catch(e){} }
+  if(sl){ try{ const order=JSON.parse(sl); if(Array.isArray(order)){ order.forEach(id=>{ const el=document.getElementById(id); if(el) grid.appendChild(el); }); } }catch(e){} }
+}
+init();
+})();
+</script>
+</body>
+</html>
