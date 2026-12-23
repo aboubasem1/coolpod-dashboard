@@ -21,7 +21,12 @@
 <section id="results" hidden><h2>Verlauf</h2><p class="legend"><span class="pod">● CoolPod</span> · <span class="ref">● Referenz</span> · gestrichelt: Grenze</p><svg id="chart" viewBox="0 0 600 190" role="img" aria-label="Temperaturverlauf nach Minuten"></svg><p id="summary"></p>
 <table><thead><tr><th>Min.</th><th>Pod °C</th><th>Ref. °C</th><th>Luft °C</th></tr></thead><tbody id="rows"></tbody></table>
 <button id="export" class="secondary">Messreihe als CSV sichern</button></section>
-<p id="storage" class="muted" role="status">Die Messreihen bleiben in diesem Browser. Für eine unabhängige Kopie die CSV sichern.</p>
+<details><summary>Alle Versuche sichern oder wiederherstellen</summary>
+<p>Eine JSON-Sicherung enthält alle Versuche mit ihren Messpunkten. Beim Einlesen bleiben vorhandene Versuche erhalten. Der CSV-Export ist für die Auswertung einer einzelnen Messreihe gedacht.</p>
+<button type="button" class="secondary" id="backup">Alle Versuche als JSON sichern</button>
+<label>JSON-Sicherung einlesen<input type="file" id="restore" accept=".json,application/json"></label>
+<output id="restore-status" role="status"></output></details>
+<p id="storage" class="muted" role="status">Die Messreihen bleiben in diesem Browser. Für den Gerätewechsel alle Versuche als JSON sichern.</p>
 <script>
 'use strict';
 const byId=id=>document.getElementById(id);
@@ -46,5 +51,76 @@ byId('pick').onchange=e=>{selected=e.target.value;byId('message').textContent=''
 byId('create').onsubmit=e=>{e.preventDefault();const trial={id:crypto.randomUUID(),date:new Date().toISOString(),variant:byId('variant').value.trim(),reference:byId('reference').value.trim(),pcm:byId('pcm').valueAsNumber,limit:byId('limit').valueAsNumber,notes:byId('notes').value.trim(),points:[]};if(!trial.variant||!trial.reference||!trial.notes)return;if(save([...data,trial])){selected=trial.id;e.target.reset();render()}};
 byId('measure').onsubmit=e=>{e.preventDefault();const r=current(),p={min:byId('minute').valueAsNumber,pod:byId('pod').valueAsNumber,ref:byId('ref').valueAsNumber,ambient:byId('ambient').valueAsNumber};if(r.points.length?p.min<=r.points.at(-1).min:p.min!==0){byId('message').textContent=r.points.length?'Minute muss nach dem letzten Messpunkt liegen.':'Der erste Messpunkt beginnt bei Minute 0.';return}if(save(data.map(v=>v.id===r.id?{...v,points:[...v.points,p]}:v))){e.target.reset();byId('message').textContent='Messpunkt gespeichert.';render()}};
 byId('export').onclick=()=>{const r=current();const safe=s=>{let v=String(s);if(typeof s==='string'&&/^[\s]*[=+@-]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};const n=v=>String(v).replace('.',',');const lines=[['Zeitpunkt Versuch','Variante','Referenz','Bedingungen','PCM g','Grenze °C','Minute','CoolPod °C','Referenz °C','Umgebung °C'].join(';'),...r.points.map(p=>[r.date,r.variant,r.reference,r.notes].map(safe).concat([r.pcm,r.limit,p.min,p.pod,p.ref,p.ambient].map(n)).join(';'))];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));let link=document.createElement('a');link.href=url;link.download='CoolPod-'+r.id+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+
+const backupFormat = 'coolpod.trials';
+const restoreStatus = byId('restore-status');
+const MAX_BACKUP_BYTES = 16 * 1024 * 1024;
+function checkedTrial(raw) {
+  function requireValue(ok) { if (!ok) throw Error('Die Sicherung enthält ungültige Versuchsdaten.'); }
+  requireValue(raw && typeof raw === 'object');
+  requireValue(typeof raw.id === 'string' && /^[a-z0-9-]{1,80}$/i.test(raw.id));
+  requireValue(typeof raw.date === 'string' && Number.isFinite(Date.parse(raw.date)));
+  for (const key of ['variant','reference','notes']) {
+    requireValue(typeof raw[key] === 'string' && raw[key].trim().length > 0 &&
+      raw[key].length <= (key === 'notes' ? 300 : 80));
+  }
+  requireValue(Number.isFinite(raw.limit) && Number.isFinite(raw.pcm) && raw.pcm >= 0);
+  requireValue(Array.isArray(raw.points));
+  let last = -1;
+  const points = raw.points.map((point,index) => {
+    requireValue(point && ['min','pod','ref','ambient'].every(key => Number.isFinite(point[key])));
+    requireValue(index === 0 ? point.min === 0 : point.min > last);
+    last = point.min;
+    return {min:point.min,pod:point.pod,ref:point.ref,ambient:point.ambient};
+  });
+  return {id:raw.id,date:raw.date,variant:raw.variant,reference:raw.reference,pcm:raw.pcm,
+    limit:raw.limit,notes:raw.notes,points};
+}
+byId('backup').onclick = () => {
+  if (readOnly || !data.length) { restoreStatus.textContent='Keine lesbaren Versuche zum Sichern.'; return; }
+  const blob = new Blob([JSON.stringify({format:backupFormat,version:1,trials:data})],{type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'CoolPod-Versuche-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+byId('restore').onchange = async event => {
+  const field = event.target;
+  const file = field.files[0];
+  if (!file) return;
+  try {
+    if (file.size > MAX_BACKUP_BYTES) throw Error('Die Datei überschreitet 16 MiB.');
+    const contents = JSON.parse(await file.text());
+    if (contents?.format !== backupFormat || contents.version !== 1 || !Array.isArray(contents.trials))
+      throw Error('Bitte eine JSON-Sicherung aus dem CoolPod-Kühltest auswählen.');
+    const next = data.map(checkedTrial);
+    const index = new Map(next.map((r,i)=>[r.id,i]));
+    const incoming = new Set();
+    let added=0, extended=0, kept=0;
+    for (const item of contents.trials) {
+      const trial = checkedTrial(item);
+      if (incoming.has(trial.id)) throw Error('Doppelte Versuchs-ID in der Sicherung.');
+      incoming.add(trial.id);
+      if (!index.has(trial.id)) { next.push(trial); added++; continue; }
+      const position = index.get(trial.id);
+      const {points:localPoints,...local} = next[position];
+      const {points:importPoints,...remote} = trial;
+      const common = Math.min(localPoints.length,importPoints.length);
+      if (JSON.stringify(local)!==JSON.stringify(remote) ||
+          localPoints.slice(0,common).some((p,i)=>JSON.stringify(p)!==JSON.stringify(importPoints[i])))
+        throw Error('Widersprüchliche Daten im Versuch „'+trial.variant+'“. Der Import wurde vollständig verworfen.');
+      if (importPoints.length>localPoints.length) { next[position]=trial; extended++; } else kept++;
+    }
+    if ((added || extended) && !save(next)) throw Error('Die Sicherung konnte nicht im Browser gespeichert werden.');
+    if (!selected && data.length) selected=data.at(-1).id;
+    render();
+    restoreStatus.textContent='Neu: '+added+' · Ergänzt: '+extended+' · Bereits vorhanden: '+kept;
+  } catch (error) {
+    restoreStatus.textContent=error instanceof SyntaxError?'Die Datei enthält kein gültiges JSON.':error.message;
+  } finally { field.value=''; }
+};
+
 render();
 </script></main></html>
